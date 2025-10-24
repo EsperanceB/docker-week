@@ -1,0 +1,41 @@
+﻿name: docker-week-checklist
+
+services:
+  php-fpm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: checklist-php:latest
+    read_only: true                # prepare for read-only rootfs
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "php", "-r", "echo 'ok';"]
+      interval: 15s
+      timeout: 2s
+      retries: 3
+    volumes:
+      - ./src:/var/www/html:ro
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      - php-fpm
+    ports:
+      - "127.0.0.1:8080:80"        # localhost-only for dev
+    read_only: true
+    tmpfs:                          # nginx needs /var/cache, /var/run writable
+      - /var/cache/nginx
+      - /var/run
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 2s
+      retries: 3
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./src/public:/var/www/html/public:ro

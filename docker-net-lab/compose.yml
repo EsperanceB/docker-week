@@ -1,0 +1,33 @@
+name: docker-net-lab
+
+networks:
+  app_net:
+    driver: bridge
+
+services:
+  # Internal service, NOT published to host; reachable only by name on app_net
+  web:
+    image: nginx:alpine
+    networks: [app_net]
+    expose:
+      - "80"           # docs hint only; doesn't publish to host
+
+  # Local-only service; reachable from host at 127.0.0.1:8080 (not from LAN)
+  api:
+    image: nginx:alpine
+    networks: [app_net]
+    ports:
+      - "127.0.0.1:8080:80"    # bind to localhost only
+
+  # Publicly exposed; reachable on 0.0.0.0:8081 (LAN can reach it)
+  public:
+    image: nginx:alpine
+    networks: [app_net]
+    ports:
+      - "8081:80"              # wildcard bind on host
+
+  # Debug container to test DNS/HTTP inside the network
+  client:
+    image: nicolaka/netshoot
+    networks: [app_net]
+    command: ["sleep", "infinity"]
